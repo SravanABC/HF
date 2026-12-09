@@ -5,6 +5,7 @@ import sqlite3
 from pydantic import BaseModel
 from fastapi import HTTPException
 
+# Manage Restaurant API
 class RestaurantIn(BaseModel):
     name: str
     lat: float
@@ -47,7 +48,76 @@ def delete_restaurant(restaurant_id: int):
 def read_root():
     return {"message": "Exit Ahead API is running"}
 
-import math
+# Manage orders API
+class OrdersIn(BaseModel):
+    restaurant_id: int
+    customer_name: str
+    item: str
+    price_cents: int
+
+@app.post("/orders")
+def add_order(o: OrdersIn):
+    conn = sqlite3.connect("restaurants.db")
+
+    row = conn.execute("SELECT id from restaurants WHERE id=?", (o.restaurant_id,)).fetchone()
+    if row is None:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Restaurant not found")
+    else:
+        cur = conn.execute(
+            "INSERT INTO orders (restaurant_id, customer_name, item, price_cents) VALUES (?, ?, ?, ?)",
+        (o.restaurant_id, o.customer_name, o.item, o.price_cents)
+        )
+        conn.commit()
+        order_id = cur.lastrowid
+        conn.close()
+    return {"id": order_id, "customer": o.customer_name}
+
+@app.get("/orders")
+def get_orders():
+    conn = sqlite3.connect("restaurants.db")
+    conn.row_factory = sqlite3.Row
+    rows = conn.execute("SELECT * FROM orders ORDER BY id DESC").fetchall()
+    conn.close()
+
+    orders = [dict(row) for row in rows]
+    return orders
+
+@app.patch("/orders/{order_id}")
+def patch_orders(order_id: int, status: str):
+    conn = sqlite3.connect("restaurants.db")
+    # conn.row_factory = sqlite3.Row
+    flow = ["placed", "accepted", "preparing", "ready", "picked_up"]
+    exist = conn.execute("SELECT status FROM orders WHERE id = ?", (order_id,)).fetchone()
+
+    if exist is None:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    exist_str = exist[0]
+
+    # flow[(flow.index(exist[0])+1)] != status
+    if status != "cancelled" and status not in flow:
+        conn.close()
+        raise HTTPException(status_code=400, detail="Invalid status")
+
+    if exist_str == "picked_up" or exist_str == "cancelled":
+        conn.close()
+        raise HTTPException(status_code=400, detail="Terminal status")
+
+    if status == "cancelled" and exist_str not in ("placed", "accepted"):
+        conn.close()
+        raise HTTPException(status_code=400, detail="Allowed only when current is 'placed' or 'accepted'")
+
+    next_step = flow[(flow.index(exist_str)+1)]
+    if status != "cancelled" and status != next_step:
+        conn.close()
+        raise HTTPException(status_code=400, detail="Status must be the next in the flow")
+
+    cur = conn.execute("UPDATE orders SET status = ? WHERE id = ?", (status, order_id))
+    conn.commit()
+    conn.close()
+    return {"id": order_id, "status": status}
 
 def distance_miles(lat1, lng1, lat2, lng2):
     R = 3958.8
@@ -75,6 +145,6 @@ def get_restaurants(lat: float, lng: float):
         r["dist"] = distance_miles(lat, lng, r["lat"], r["lng"])
 
     nearby = [r for r in restaurants if r["dist"] <= 2]
-    nearby.sort(key=lambda r:["dist"])
+    nearby.sort(key=lambda r: r["dist"])
 
     return nearby
