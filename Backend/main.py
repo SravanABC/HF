@@ -5,6 +5,8 @@ import sqlite3
 from pydantic import BaseModel
 from fastapi import HTTPException
 
+DB_PATH = "restaurants.db"
+
 # Manage Restaurant API
 class RestaurantIn(BaseModel):
     name: str
@@ -22,7 +24,7 @@ app.add_middleware(
 
 @app.post("/restaurants")
 def add_restaurant(r: RestaurantIn):
-    conn = sqlite3.connect("restaurants.db")
+    conn = sqlite3.connect(DB_PATH)
     cur = conn.execute(
         "INSERT INTO restaurants (name, lat, lng, offer) VALUES (?, ?, ?, ?)",
         (r.name, r.lat, r.lng, r.offer)
@@ -34,7 +36,7 @@ def add_restaurant(r: RestaurantIn):
 
 @app.delete("/restaurants/{restaurant_id}")
 def delete_restaurant(restaurant_id: int):
-    conn = sqlite3.connect("restaurants.db")
+    conn = sqlite3.connect(DB_PATH)
     cur = conn.execute("DELETE FROM restaurants WHERE id = ?", (restaurant_id,))
     conn.commit()
     deleted = cur.rowcount
@@ -57,7 +59,7 @@ class OrdersIn(BaseModel):
 
 @app.post("/orders")
 def add_order(o: OrdersIn):
-    conn = sqlite3.connect("restaurants.db")
+    conn = sqlite3.connect(DB_PATH)
 
     row = conn.execute("SELECT id from restaurants WHERE id=?", (o.restaurant_id,)).fetchone()
     if row is None:
@@ -75,7 +77,7 @@ def add_order(o: OrdersIn):
 
 @app.get("/orders")
 def get_orders():
-    conn = sqlite3.connect("restaurants.db")
+    conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     rows = conn.execute("SELECT * FROM orders ORDER BY id DESC").fetchall()
     conn.close()
@@ -85,7 +87,7 @@ def get_orders():
 
 @app.patch("/orders/{order_id}")
 def patch_orders(order_id: int, status: str):
-    conn = sqlite3.connect("restaurants.db")
+    conn = sqlite3.connect(DB_PATH)
     # conn.row_factory = sqlite3.Row
     flow = ["placed", "accepted", "preparing", "ready", "picked_up"]
     exist = conn.execute("SELECT status FROM orders WHERE id = ?", (order_id,)).fetchone()
@@ -134,7 +136,7 @@ def get_restaurants(lat: float, lng: float):
     #     {"name": "Peach pit Burgers", "lat": 33.74, "lng": -84.36, "offer": "2-for-1 fries after 2PM"},
     #     {"name": "Sunrise Biscuit Co.", "lat": 33.77, "lng": -84.41, "offer": "10% off banh mi"}
     # ]
-    conn = sqlite3.connect("restaurants.db")
+    conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     rows = conn.execute("SELECT id, name, lat, lng, offer FROM restaurants").fetchall()
     conn.close()
