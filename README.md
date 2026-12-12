@@ -21,6 +21,7 @@ Ordering food while driving is a safety problem as much as a product problem. Th
 - [x] Interactive map with route, restaurants, distance and offers
 - [x] Backend API and database
 - [x] Order status tracking
+- [x] Running the tests
 - [ ] Payments (test mode)
 - [ ] ML: prep-time and arrival prediction
 - [ ] ML: LLM-based order parsing with evaluation
@@ -59,6 +60,15 @@ All restaurants, menus and prices are sample data. Any ML results will be report
 ## What I'm learning
 
 Python and FastAPI, SQL and PostGIS, React/Next.js, Docker and CI, and applied ML. Coming from 10 years of ServiceNow development, I'm applying enterprise workflow and integration experience to a consumer product.
+
+## Running the tests
+
+From the 'Backend' folder:
+
+```bash
+cd Backend
+source .venv/Scripts/activate
+python -m pytest -v
 
 ## License
 

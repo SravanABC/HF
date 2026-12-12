@@ -43,7 +43,18 @@ def test_db(tmp_path, monkeypatch):
     conn.commit()
     conn.close()
 
-def test_unknown_order_returns_404():
+def test_invalid_restaurant(test_db):
+    order = client.post("/orders", json={"restaurant_id": 100, "customer_name": "pytest", "item": "Chicken", "price_cents": 20})
+    assert order.status_code == 404
+
+def test_invalid_status(test_db):
+    order = client.post("/orders", json={"restaurant_id": 1, "customer_name": "pytest", "item": "Chicken", "price_cents": 20})
+    assert order.status_code == 200
+    order_id = order.json()["id"]
+    update_order = client.patch(f"/orders/{order_id}", params={"status": "banana"})
+    assert update_order.status_code == 400
+
+def test_unknown_order_returns_404(test_db):
     response = client.patch("/orders/9999", params={"status": "accepted"})
     assert response.status_code == 404
 
