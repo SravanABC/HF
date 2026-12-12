@@ -18,9 +18,9 @@ Ordering food while driving is a safety problem as much as a product problem. Th
 - [x] Voice ordering (browser speech recognition, keyword matching)
 - [x] One-tap usual orders and a confirmation step
 - [x] Restaurants along the route with exit, detour time and ready-by time
-- [ ] Interactive map with route, restaurants, distance and offers
-- [ ] Backend API and database
-- [ ] Order status tracking
+- [x] Interactive map with route, restaurants, distance and offers
+- [x] Backend API and database
+- [x] Order status tracking
 - [ ] Payments (test mode)
 - [ ] ML: prep-time and arrival prediction
 - [ ] ML: LLM-based order parsing with evaluation
