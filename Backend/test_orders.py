@@ -32,7 +32,7 @@ def test_db(tmp_path, monkeypatch):
         restaurant_id INTEGER NOT NULL REFERENCES restaurants(id),
         customer_name TEXT NOT NULL,
         item TEXT NOT NULL,
-        price_cents INTEGER NOT NULL
+        price_cents INTEGER NOT NULL,
         status TEXT NOT NULL DEFAULT 'placed'
             CHECK (status IN ('placed', 'accepted', 'preparing', 'ready', 'picked_up', 'cancelled')),
         created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP            
@@ -46,3 +46,53 @@ def test_db(tmp_path, monkeypatch):
 def test_unknown_order_returns_404():
     response = client.patch("/orders/9999", params={"status": "accepted"})
     assert response.status_code == 404
+
+def test_skip_a_step_returns_400(test_db):
+    order = client.post("/orders", json={"restaurant_id": 1, "customer_name": "pytest", "item": "Chicken", "price_cents": 20})
+    assert order.status_code == 200
+    order_id = order.json()["id"]
+    update_order = client.patch(f"/orders/{order_id}", params={"status": "picked_up"})
+    assert update_order.status_code == 400
+
+def test_gaurd_3(test_db):
+    order = client.post("/orders", json={"restaurant_id": 1, "customer_name": "pytest", "item": "Chicken", "price_cents": 20})
+    assert order.status_code == 200
+    order_id = order.json()["id"]
+    order_accepted = move(order_id, "accepted")
+    assert order_accepted.status_code == 200
+    order_preparing = order_accepted = move(order_id, "preparing")
+    assert order_preparing.status_code == 200
+    order_ready = order_accepted = move(order_id, "ready")
+    assert order_ready.status_code == 200
+    order_cancelled = order_accepted = move(order_id, "cancelled")
+    assert order_cancelled.status_code == 400
+
+def test_happy_path(test_db):
+    order = client.post("/orders", json={"restaurant_id": 1, "customer_name": "pytest", "item": "Chicken", "price_cents": 20})
+    assert order.status_code == 200
+    order_id = order.json()["id"]
+
+    for step in ["accepted", "preparing", "ready", "picked_up"]:
+        response = move(order_id, step)
+        assert response.status_code == 200
+        assert response.json()["status"] == step
+
+    orders = client.get("/orders").json()
+    assert client.get("/orders").json()[0]["status"] == "picked_up"
+
+def test_regression(test_db):
+    order = client.post("/orders", json={"restaurant_id": 1, "customer_name": "pytest", "item": "Chicken", "price_cents": 20})
+    assert order.status_code == 200
+    order_id = order.json()["id"]
+    response = move(order_id, "cancelled")
+    assert response.status_code == 200
+    assert response.json()["status"] == "cancelled"
+    response = move(order_id, "accepted")
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Terminal status"
+
+    orders = client.get("/orders").json()
+    assert orders[0]["status"] == "cancelled"
+
+def move(order_id, status):
+    return client.patch(f"/orders/{order_id}", params={"status": status})
