@@ -148,5 +148,5 @@ def get_restaurants(lat: float, lng: float):
 
     nearby = [r for r in restaurants if r["dist"] <= 2]
     nearby.sort(key=lambda r: r["dist"])
-
+    #<br><button onclick="placeOrder(' + r.id + ')">Order</button>
     return nearby
