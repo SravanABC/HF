@@ -11,7 +11,10 @@
 <body>
     <div id="map" style="height: 500px;"></div>
     <ul id="restaurant-list"></ul>
+    <ul id="order-list"></ul>
+    <button onclick="loadorders()">Refresh</button>
     <script>
+
         const map = L.map('map').setView([33.749, -84.388], 12);
         const driver = { lat: 33.75, lng: -84.39 };
 
@@ -21,6 +24,16 @@
             .openPopup();
 
         //fetch, then handle the response (calling an external API, handling an async response, parsing nested JSON, and transforming coordinates to draw a real road path)
+
+        //Refresh the order status
+        /*const refresh_b = document.createElement('button');
+        refresh_b.textContent = "Refresh";
+
+        refresh_b.addEventListener("click", () => {
+            loadorders(result.id);
+        });
+
+        document.getElementById("container").appendChild(refresh_b);*/
 
         function drawRoute(from, to) {
             const url = 'https://router.project-osrm.org/route/v1/driving/'
@@ -40,6 +53,79 @@
                 });
         }
 
+        async function placeOrder(restaurantId) {
+
+            try {
+                const user_name = document.getElementById("username").value;
+                const item = document.getElementById("item").value;
+
+                if (!user_name || !item) {
+                    alert('Please enter your name and an item');
+                    return;
+                }
+                //alert('Ordering from restaurant ' + document.getElementById("username").value);
+                const url = "http://127.0.0.1:8000/orders";
+                const payload = {
+                    "restaurant_id": restaurantId,
+                    "customer_name": user_name,
+                    "item": item,
+                    "price_cents": 10
+                };
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error('HTTP error: Status: ' + response.status);
+                }
+
+                const result = await response.json();
+                //alert('Orderd: ' + result.id);
+                loadorders(result.id);
+
+            } catch (err) {
+                alert('Order failed: ' + err.message);
+            }
+        }
+
+        async function loadorders() {
+            const url = "http://127.0.0.1:8000/orders";
+            const response_order = await fetch(url, {
+                method: 'GET',
+            });
+
+            const order_list = await response_order.json();
+            const listOr = document.getElementById('order-list');
+            listOr.innerHTML = '';
+            order_list.forEach(function (o) {
+                const li = document.createElement('li');
+                li.textContent = "User: " + o.customer_name + ", Order ID: " + o.id + ', Item ' + o.item + ', Status: ' + o.status;
+                listOr.appendChild(li);
+            });
+        }
+
+        async function refreshOrder(orderID) {
+            const url = "http://127.0.0.1:8000/orders";
+            const response_order = await fetch(url, {
+                method: 'GET',
+            });
+
+            const order_list = await response_order.json();
+            const listOr = document.getElementById('order-list');
+
+            const get_order = order_list.find(function (order_list) { return order_list.id === orderID });
+            if (get_order) {
+                const li = document.createElement('li');
+                li.textContent = "User: " + get_order.customer_name + ", Order ID: " + get_order.id + ', Item ' + get_order.item + ', Status: ' + get_order.status;
+                listOr.appendChild(li);
+            }
+        }
+
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap contributors'
         }).addTo(map);
@@ -54,7 +140,10 @@
                 restaurants.forEach(function (r, index) {
                     L.marker([r.lat, r.lng])
                         .addTo(map)
-                        .bindPopup('<b>' + r.name + '</b><br>' + r.offer + '<br>' + r.dist.toFixed(1) + ' mi away');
+                        .bindPopup('<b>' + r.name + '</b><br>' + r.offer + '<br>' + r.dist.toFixed(1) + ' mi away'
+                            + '<form><br> Enter your name: <input type = "text" id = "username" name = "username" required>'
+                            + '<br> Enter item: <input type = "text" id = "item" name = "item" required></form>'
+                            + '<br><button onclick="placeOrder(' + r.id + ')">Order</button>');
 
                     const li = document.createElement('li');
                     li.textContent = (index + 1) + '. ' + r.name + ' - ' + r.dist.toFixed(1) + ' mi - ' + r.offer;
@@ -63,6 +152,7 @@
 
                 drawRoute(driver, restaurants[0]);
             });
+            loadorders();
     </script>
 </body>
 
