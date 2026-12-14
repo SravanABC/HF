@@ -105,5 +105,9 @@ def test_regression(test_db):
     orders = client.get("/orders").json()
     assert orders[0]["status"] == "cancelled"
 
+def test_blank_values(test_db):
+    order = client.post("/orders", json={"restaurant_id": 1, "customer_name": "Test", "item": "Chicken", "price_cents": 20})
+    assert order.status_code == 422
+
 def move(order_id, status):
     return client.patch(f"/orders/{order_id}", params={"status": status})

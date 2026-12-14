@@ -2,7 +2,7 @@ import math
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI
 import sqlite3
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from fastapi import HTTPException
 
 DB_PATH = "restaurants.db"
@@ -53,8 +53,8 @@ def read_root():
 # Manage orders API
 class OrdersIn(BaseModel):
     restaurant_id: int
-    customer_name: str
-    item: str
+    customer_name: str = Field(min_length=1)
+    item: str = Field(min_length=1)
     price_cents: int
 
 @app.post("/orders")
@@ -148,5 +148,4 @@ def get_restaurants(lat: float, lng: float):
 
     nearby = [r for r in restaurants if r["dist"] <= 2]
     nearby.sort(key=lambda r: r["dist"])
-    #<br><button onclick="placeOrder(' + r.id + ')">Order</button>
     return nearby

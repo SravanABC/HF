@@ -25,16 +25,6 @@
 
         //fetch, then handle the response (calling an external API, handling an async response, parsing nested JSON, and transforming coordinates to draw a real road path)
 
-        //Refresh the order status
-        /*const refresh_b = document.createElement('button');
-        refresh_b.textContent = "Refresh";
-
-        refresh_b.addEventListener("click", () => {
-            loadorders(result.id);
-        });
-
-        document.getElementById("container").appendChild(refresh_b);*/
-
         function drawRoute(from, to) {
             const url = 'https://router.project-osrm.org/route/v1/driving/'
                 + from.lng + ',' + from.lat + ';' + to.lng + ',' + to.lat
@@ -63,7 +53,7 @@
                     alert('Please enter your name and an item');
                     return;
                 }
-                //alert('Ordering from restaurant ' + document.getElementById("username").value);
+
                 const url = "http://127.0.0.1:8000/orders";
                 const payload = {
                     "restaurant_id": restaurantId,
@@ -85,8 +75,7 @@
                 }
 
                 const result = await response.json();
-                //alert('Orderd: ' + result.id);
-                loadorders(result.id);
+                loadorders();
 
             } catch (err) {
                 alert('Order failed: ' + err.message);
@@ -94,35 +83,22 @@
         }
 
         async function loadorders() {
-            const url = "http://127.0.0.1:8000/orders";
-            const response_order = await fetch(url, {
-                method: 'GET',
-            });
+            try {
+                const url = "http://127.0.0.1:8000/orders";
+                const response_order = await fetch(url, {
+                    method: 'GET',
+                });
 
-            const order_list = await response_order.json();
-            const listOr = document.getElementById('order-list');
-            listOr.innerHTML = '';
-            order_list.forEach(function (o) {
-                const li = document.createElement('li');
-                li.textContent = "User: " + o.customer_name + ", Order ID: " + o.id + ', Item ' + o.item + ', Status: ' + o.status;
-                listOr.appendChild(li);
-            });
-        }
-
-        async function refreshOrder(orderID) {
-            const url = "http://127.0.0.1:8000/orders";
-            const response_order = await fetch(url, {
-                method: 'GET',
-            });
-
-            const order_list = await response_order.json();
-            const listOr = document.getElementById('order-list');
-
-            const get_order = order_list.find(function (order_list) { return order_list.id === orderID });
-            if (get_order) {
-                const li = document.createElement('li');
-                li.textContent = "User: " + get_order.customer_name + ", Order ID: " + get_order.id + ', Item ' + get_order.item + ', Status: ' + get_order.status;
-                listOr.appendChild(li);
+                const order_list = await response_order.json();
+                const listOr = document.getElementById('order-list');
+                listOr.innerHTML = '';
+                order_list.forEach(function (o) {
+                    const li = document.createElement('li');
+                    li.textContent = "User: " + o.customer_name + ", Order ID: " + o.id + ', Item ' + o.item + ', Status: ' + o.status;
+                    listOr.appendChild(li);
+                });
+            } catch (err) {
+                alert("Couldn't load orders");
             }
         }
 
@@ -152,7 +128,7 @@
 
                 drawRoute(driver, restaurants[0]);
             });
-            loadorders();
+        loadorders();
     </script>
 </body>
 
