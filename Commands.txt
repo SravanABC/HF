@@ -1,0 +1,18 @@
+cd /c/Users/ksrav/HF/Backend
+source .venv/Scripts/activate
+uvicorn main:app --reload or python -m uvicorn main:app --reload
+
+git status
+git add .
+git commit -m "Add Comments"
+git push
+
+python seed_orders.py
+python -c "import sqlite3; print(sqlite3.connect('restaurants.db').execute('SELECT * FROM orders').fetchall())"
+
+netstat -ano | grep :8000
+taskkill //PID 23300 //F
+
+docker ps
+docker start <container ID>
+docker stop <container ID>

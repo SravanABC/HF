@@ -54,7 +54,8 @@
                     return;
                 }
 
-                const url = "http://127.0.0.1:8000/orders";
+                const API = 'http://' + window.location.hostname + ':8000';
+                const url = API + "/orders";
                 const payload = {
                     "restaurant_id": restaurantId,
                     "customer_name": user_name,
@@ -84,7 +85,8 @@
 
         async function loadorders() {
             try {
-                const url = "http://127.0.0.1:8000/orders";
+                const API = 'http://' + window.location.hostname + ':8000';
+                const url = API + "/orders";
                 const response_order = await fetch(url, {
                     method: 'GET',
                 });
@@ -107,8 +109,9 @@
         }).addTo(map);
 
         const listE1 = document.getElementById('restaurant-list');
+        const API = 'http://' + window.location.hostname + ':8000';
 
-        fetch('http://127.0.0.1:8000/restaurants?lat=' + driver.lat + '&lng=' + driver.lng)
+        fetch(API + '/restaurants?lat=' + driver.lat + '&lng=' + driver.lng)
             .then(function (response) {
                 return response.json();
             })
