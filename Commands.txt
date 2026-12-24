@@ -16,3 +16,8 @@ taskkill //PID 23300 //F
 docker ps
 docker start <container ID>
 docker stop <container ID>
+docker compose exec db psql -U ABC -d exitahead
+
+("Sunrise Biscuit Co.", 33.76, -84.39, "Free hash browns over $8"),
+("Peach pit Burgers", 33.74, -84.41, "2-for-1 fries after 2PM"),
+("Saigon Corner", 33.77, -84.41, "10% off banh mi"),
